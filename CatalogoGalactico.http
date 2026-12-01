@@ -1,0 +1,76 @@
+# Peticiones de prueba (extensión REST Client de VS Code, Rider o Visual Studio)
+# En Docker cambia @host a http://localhost:8080
+@host = http://localhost:5100
+@email = admin@catalogo.local
+@password = CambiaEstaClave123
+
+### Estado de salud de la API (sin token)
+GET {{host}}/health
+
+### Login: obtiene el token JWT
+# @name login
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+@token = {{login.response.body.token}}
+
+### Quién soy (claims del token)
+GET {{host}}/auth/yo
+Authorization: Bearer {{token}}
+
+### Crear usuario Editor (solo Administrador)
+POST {{host}}/usuarios
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombreUsuario": "padawan_editor",
+  "email": "editor@catalogo.local",
+  "password": "ClaveEditor123",
+  "telefono": "+591 70000001",
+  "rol": "Editor"
+}
+
+### Listar personajes (cualquier usuario autenticado)
+GET {{host}}/personajes
+Authorization: Bearer {{token}}
+
+### Crear personaje (asigna automáticamente UsuarioId al creador)
+POST {{host}}/personajes
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Ahsoka Tano",
+  "especie": "Togruta",
+  "faccion": "Rebelde",
+  "afiliacion": "Alianza Rebelde",
+  "estado": "Vivo",
+  "fuerzaSensitivo": true
+}
+
+### Consultar personaje por ID (solo dueño o Administrador -> 403 si es de otro Editor)
+GET {{host}}/personajes/1
+Authorization: Bearer {{token}}
+
+### Crear habilidad (solo Administrador -> 403 si se usa token de Editor)
+POST {{host}}/habilidades
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Salto de la Fuerza",
+  "tipo": "Fuerza",
+  "descripcion": "Impulso acrobático asistido por la Fuerza.",
+  "bonus": 10
+}
+
+### Error forzado: devuelve ProblemDetails con correlationId sin stack trace (solo Administrador)
+GET {{host}}/diagnostico/error
+Authorization: Bearer {{token}}
